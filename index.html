@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f5f5f6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="오늘 필사" />
+  <meta name="application-name" content="오늘 필사" />
+  <title>오늘 필사</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link id="apple-icon-link" rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+
+  <style>
+    :root {
+      --bg-page: #f5f5f6;
+      --bg-card: #ffffff;
+      --bg-subtle: #ededef;
+      --bg-hover: #e4e4e7;
+      --border-light: #e4e4e7;
+      --border-mid: #d4d4d8;
+      --text-primary: #18181b;
+      --text-secondary: #3f3f46;
+      --text-muted: #71717a;
+      --text-faint: #a1a1aa;
+      --text-disabled: #d4d4d8;
+      --accent-dark: #27272a;
+      --done-bg: #18181b;
+      --done-text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 16px 14px 48px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px 16px;
+    }
+
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    .btn-today {
+      background: var(--bg-card);
+      border: 1px solid var(--border-mid);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-today:hover {
+      background: var(--bg-subtle);
+    }
+
+    .calendar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      margin-bottom: 16px;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .cal-month-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .cal-nav {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cal-nav button {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-page);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .cal-nav button:disabled {
+      color: var(--text-disabled);
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .day-cell {
+      aspect-ratio: 1 / 0.92;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .day-cell.empty { cursor: default; }
+    .day-cell.future { color: var(--text-disabled); pointer-events: none; }
+    .day-cell.today { font-weight: 700; color: var(--text-primary); background: var(--bg-subtle); }
+    .day-cell.selected { background: var(--accent-dark); color: #ffffff; font-weight: 700; }
+
+    .day-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--text-faint);
+    }
+
+    .day-dot.completed {
+      background-color: #18181b;
+    }
+
+    .day-cell.selected .day-dot {
+      background-color: #d4d4d8;
+    }
+
+    .day-cell.selected .day-dot.completed {
+      background-color: #ffffff;
+    }
+
+    .content-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 20px 18px 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-light);
+      gap: 8px;
+    }
+
+    .selected-date-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .topic-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .passage-wrap {
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 24px 20px 20px;
+    }
+
+    .passage-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+
+    .passage-text {
+      font-size: 0.98rem;
+      color: var(--text-primary);
+      line-height: 2.0;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+      margin-bottom: 20px;
+    }
+
+    .passage-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .btn-check-done {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-check-done.is-done {
+      background: var(--done-bg);
+      color: var(--done-text);
+      border-color: var(--done-bg);
+    }
+
+    .loading-box {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1 class="brand-title">오늘 필사 <span class="brand-sub">(Made by 희원)</span></h1>
+      </div>
+      <button type="button" class="btn-today" id="todayBtn">오늘</button>
+    </header>
+
+    <section class="calendar-card" aria-label="월간 달력">
+      <div class="cal-header">
+        <span class="cal-month-title" id="monthLabel">2026년 12월</span>
+        <div class="cal-nav">
+          <button type="button" id="prevMonthBtn" aria-label="이전 달">‹</button>
+          <button type="button" id="nextMonthBtn" aria-label="다음 달">›</button>
+        </div>
+      </div>
+      <div class="weekdays">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+    </section>
+
+    <main class="content-card" aria-live="polite">
+      <div class="date-bar">
+        <h2 class="selected-date-label" id="selectedDateTitle">2026년 12월 9일 (수)</h2>
+        <span class="topic-badge" id="topicBadge" style="display:none;"></span>
+      </div>
+      <div id="contentContainer"></div>
+    </main>
+  </div>
+
+  <script>
+    (function setupAppleTouchIcon() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#F5F5F3";
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 512, 512, 128);
+        ctx.fill();
+        ctx.strokeStyle = "#18181b";
+        ctx.lineWidth = 22;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(150, 175); ctx.lineTo(362, 175);
+        ctx.moveTo(150, 256); ctx.lineTo(362, 256);
+        ctx.moveTo(150, 337); ctx.lineTo(280, 337);
+        ctx.stroke();
+        const appleIcon = document.getElementById("apple-icon-link");
+        if (appleIcon) appleIcon.href = canvas.toDataURL("image/png");
+      } catch (e) {}
+    })();
+
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+    const pad = (n) => String(n).padStart(2, "0");
+    const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const DONE_KEY = "daily_copy_done_dates_v1";
+
+    let days = {}, selected = keyOf(new Date()), isLoading = true;
+    let year = new Date().getFullYear(), month = new Date().getMonth();
+
+    function getDoneMap() {
+      try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}"); } catch (e) { return {}; }
+    }
+
+    function toggleDone(dateKey) {
+      const map = getDoneMap();
+      if (map[dateKey]) delete map[dateKey];
+      else map[dateKey] = true;
+      try { localStorage.setItem(DONE_KEY, JSON.stringify(map)); } catch (e) {}
+      render();
+    }
+
+    function renderCalendar() {
+      const now = new Date(), today = keyOf(now), doneMap = getDoneMap();
+      $("monthLabel").textContent = `${year}년 ${month + 1}월`;
+      $("nextMonthBtn").disabled = year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth());
+      $("daysGrid").replaceChildren();
+      for (let i = new Date(year, month, 1).getDay(); i > 0; i--) $("daysGrid").append(el("div", "day-cell empty"));
+      for (let d = 1; d <= new Date(year, month + 1, 0).getDate(); d++) {
+        const k = `${year}-${pad(month + 1)}-${pad(d)}`;
+        const btn = el("button", "day-cell");
+        btn.type = "button";
+        btn.append(el("span", "", String(d)));
+        if (k > today) { btn.classList.add("future"); btn.disabled = true; }
+        else {
+          if (k === today) btn.classList.add("today");
+          if (k === selected) btn.classList.add("selected");
+          if (days[k] || doneMap[k]) {
+            const dot = el("span", "day-dot");
+            if (doneMap[k]) dot.classList.add("completed");
+            btn.append(dot);
+          }
+          btn.onclick = () => { selected = k; render(); };
+        }
+        $("daysGrid").append(btn);
+      }
+    }
+
+    function render() {
+      renderCalendar();
+      const [y, m, d] = selected.split("-").map(Number);
+      $("selectedDateTitle").textContent = `${y}년 ${m}월 ${d}일 (${"일월화수목금토"[new Date(y, m - 1, d).getDay()]})`;
+      const box = $("contentContainer");
+      const badge = $("topicBadge");
+      box.replaceChildren();
+
+      const item = days[selected];
+      if (!item) {
+        badge.style.display = "none";
+        box.append(el("div", "loading-box", isLoading ? "불러오는 중..." : "아직 등록된 글이 없어요"));
+        return;
+      }
+
+      if (item.topic) {
+        badge.textContent = item.topic;
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      const wrap = el("div", "passage-wrap");
+      if (item.title) wrap.append(el("h3", "passage-title", item.title));
+      wrap.append(el("p", "passage-text", item.text));
+
+      const meta = el("div", "passage-meta");
+      const charCount = (item.text || "").replace(/\s/g, "").length;
+      meta.append(
+        el("span", "", `공백 제외 ${charCount}자`),
+        el("span", "", item.author ? `— ${item.author}` : "")
+      );
+      wrap.append(meta);
+      box.append(wrap);
+
+      const isDone = Boolean(getDoneMap()[selected]);
+      const doneBtn = el("button", "btn-check-done", isDone ? "✓ 필사 완료됨" : "종이 필사 완료 체크");
+      doneBtn.type = "button";
+      if (isDone) doneBtn.classList.add("is-done");
+      doneBtn.onclick = () => toggleDone(selected);
+      box.append(doneBtn);
+    }
+
+    const shift = (n) => { const d = new Date(year, month + n, 1); year = d.getFullYear(); month = d.getMonth(); renderCalendar(); };
+    $("prevMonthBtn").onclick = () => shift(-1);
+    $("nextMonthBtn").onclick = () => shift(1);
+    $("todayBtn").onclick = () => { const now = new Date(); year = now.getFullYear(); month = now.getMonth(); selected = keyOf(now); render(); };
+
+    async function loadData() {
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) days = await res.json();
+      } catch (e) {}
+      isLoading = false;
+      render();
+    }
+
+    render();
+    loadData();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  </script>
+</body>
+</html>
