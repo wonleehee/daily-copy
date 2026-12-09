@@ -417,12 +417,13 @@
       if (item.title) wrap.append(el("h3", "passage-title", item.title));
       wrap.append(el("p", "passage-text", item.text));
 
-      const meta = el("div", "passage-meta");
-      const charCount = (item.text || "").replace(/\s/g, "").length;
-      meta.append(
-        el("span", "", item.author ? `— ${item.author}` : "")
-      );
-      wrap.append(meta);
+            if (item.author) {
+        const meta = el("div", "passage-meta");
+        meta.style.justifyContent = "flex-end";
+        meta.append(el("span", "", `— ${item.author}`));
+        wrap.append(meta);
+      }
+
       box.append(wrap);
 
       const isDone = Boolean(getDoneMap()[selected]);
