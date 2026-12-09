@@ -420,7 +420,6 @@
       const meta = el("div", "passage-meta");
       const charCount = (item.text || "").replace(/\s/g, "").length;
       meta.append(
-        el("span", "", `공백 제외 ${charCount}자`),
         el("span", "", item.author ? `— ${item.author}` : "")
       );
       wrap.append(meta);
