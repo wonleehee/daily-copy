@@ -1,6 +1,6 @@
 {
-  "name": "오늘 필사",
-  "short_name": "오늘 필사",
+  "name": "오늘 문장",
+  "short_name": "오늘 문장",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f5f6",
