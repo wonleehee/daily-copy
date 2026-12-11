@@ -214,30 +214,33 @@
       color: var(--text-primary);
     }
 
-    .topic-badge {
+    .btn-done-mini {
       font-size: 0.74rem;
       font-weight: 600;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       background: var(--bg-page);
-      border: 1px solid var(--border-light);
-      padding: 4px 10px;
+      border: 1px solid var(--border-mid);
+      padding: 4px 11px;
       border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-done-mini:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-done-mini.is-done {
+      background: var(--done-bg);
+      color: var(--done-text);
+      border-color: var(--done-bg);
     }
 
     .passage-wrap {
       background: var(--bg-page);
       border: 1px solid var(--border-light);
       border-radius: 14px;
-      padding: 24px 20px 20px;
-    }
-
-    .passage-title {
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 14px;
-      line-height: 1.45;
-      word-break: keep-all;
+      padding: 24px 20px 18px;
     }
 
     .passage-text {
@@ -246,38 +249,30 @@
       line-height: 2.0;
       letter-spacing: -0.01em;
       word-break: keep-all;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .passage-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--border-light);
+      gap: 10px;
+    }
+
+    .passage-topic-sub {
+      font-size: 0.73rem;
+      font-weight: 500;
+      color: var(--text-faint);
+      white-space: nowrap;
+    }
+
+    .passage-author {
       font-size: 0.8rem;
       color: var(--text-muted);
-      gap: 8px;
-    }
-
-    .btn-check-done {
-      width: 100%;
-      margin-top: 16px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--border-mid);
-      background: var(--bg-card);
-      color: var(--text-primary);
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .btn-check-done.is-done {
-      background: var(--done-bg);
-      color: var(--done-text);
-      border-color: var(--done-bg);
+      text-align: right;
+      word-break: keep-all;
     }
 
     .loading-box {
@@ -292,7 +287,7 @@
   <div class="container">
     <header>
       <div class="brand">
-        <h1 class="brand-title">오늘 문장 <span class="brand-sub">( )</span></h1>
+        <h1 class="brand-title">오늘 문장 <span class="brand-sub">(Made by 희원)</span></h1>
       </div>
       <button type="button" class="btn-today" id="todayBtn">오늘</button>
     </header>
@@ -314,7 +309,7 @@
     <main class="content-card" aria-live="polite">
       <div class="date-bar">
         <h2 class="selected-date-label" id="selectedDateTitle">2026년 12월 9일 (수)</h2>
-        <span class="topic-badge" id="topicBadge" style="display:none;"></span>
+        <button type="button" class="btn-done-mini" id="doneMiniBtn" style="display:none;">필사 완료</button>
       </div>
       <div id="contentContainer"></div>
     </main>
@@ -396,41 +391,35 @@
       const [y, m, d] = selected.split("-").map(Number);
       $("selectedDateTitle").textContent = `${y}년 ${m}월 ${d}일 (${"일월화수목금토"[new Date(y, m - 1, d).getDay()]})`;
       const box = $("contentContainer");
-      const badge = $("topicBadge");
+      const doneBtn = $("doneMiniBtn");
       box.replaceChildren();
 
       const item = days[selected];
       if (!item) {
-        badge.style.display = "none";
+        doneBtn.style.display = "none";
         box.append(el("div", "loading-box", isLoading ? "불러오는 중..." : "아직 등록된 글이 없어요"));
         return;
       }
 
-      if (item.topic) {
-        badge.textContent = item.topic;
-        badge.style.display = "inline-block";
-      } else {
-        badge.style.display = "none";
-      }
+      const isDone = Boolean(getDoneMap()[selected]);
+      doneBtn.textContent = isDone ? "✓ 완료" : "필사 완료";
+      doneBtn.classList.toggle("is-done", isDone);
+      doneBtn.style.display = "inline-block";
+      doneBtn.onclick = () => toggleDone(selected);
 
-            const wrap = el("div", "passage-wrap");
+      const wrap = el("div", "passage-wrap");
       wrap.append(el("p", "passage-text", item.text));
 
-            if (item.author) {
+      if (item.topic || item.author) {
         const meta = el("div", "passage-meta");
-        meta.style.justifyContent = "flex-end";
-        meta.append(el("span", "", `— ${item.author}`));
+        meta.append(
+          el("span", "passage-topic-sub", item.topic ? `# ${item.topic}` : ""),
+          el("span", "passage-author", item.author ? `— ${item.author}` : "")
+        );
         wrap.append(meta);
       }
 
       box.append(wrap);
-
-      const isDone = Boolean(getDoneMap()[selected]);
-      const doneBtn = el("button", "btn-check-done", isDone ? "✓ 필사 완료됨" : "종이 필사 완료 체크");
-      doneBtn.type = "button";
-      if (isDone) doneBtn.classList.add("is-done");
-      doneBtn.onclick = () => toggleDone(selected);
-      box.append(doneBtn);
     }
 
     const shift = (n) => { const d = new Date(year, month + n, 1); year = d.getFullYear(); month = d.getMonth(); renderCalendar(); };
