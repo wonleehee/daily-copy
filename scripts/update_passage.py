@@ -13,7 +13,7 @@ TOPICS = [
     ("고독과 자기 이해", "혼자 있는 시간을 두려워하지 않고 내면의 질문과 마주하며 자신을 깊이 이해하는 힘"),
     ("용기와 선택", "불확실함과 두려움 앞에서도 스스로의 선택을 믿고 한 걸음 내딛는 단단한 태도"),
     ("시간과 삶의 밀도", "흘러가는 시간을 미루지 않고 오늘 눈앞에 놓인 하루를 온전하게 살아내는 성찰"),
-    ("예술과 시선", "익숙한 일상과 평범한 사물 속에서 고유한 아름다움과 의미를 발견하는 섬세한 감각"),
+    ("사물과 본질", "남들의 평가나 겉모습에 휘둘리지 않고 자기만의 시선으로 사물과 삶의 본질을 직시하는 태도"),
     ("절제와 평온", "외부의 소란과 불필요한 집착을 덜어내고 내면의 고요한 질서를 회복하는 지혜"),
 ]
 
@@ -40,16 +40,19 @@ def main():
     else:
         all_data = {}
 
-    sorted_values = [v for v in all_data.values() if isinstance(v, dict)]
-    last_topic = sorted_values[-1].get("topic", "") if sorted_values else ""
-
-    recent_entries = [
-        f"{v.get('author', '')} - {v.get('title', '')}"
-        for v in sorted_values[-45:]
-    ]
-
-    candidate_topics = [t for t in TOPICS if t[0] != last_topic] or TOPICS
+    # 오늘 날짜(today_key)를 제외한 과거 기록만 시간순 정렬
+    past_dates = sorted([k for k in all_data.keys() if k < today_key and isinstance(all_data[k], dict)])
+    
+    # 최근 3일치 주제 제외 (연속 및 잦은 중복 방지)
+    recent_topics = {all_data[d].get("topic", "") for d in past_dates[-3:]}
+    candidate_topics = [t for t in TOPICS if t[0] not in recent_topics] or TOPICS
     topic_name, topic_desc = random.choice(candidate_topics)
+
+    # 최근 45일간 이미 사용된 작품·구절 제외
+    recent_entries = [
+        f"{all_data[d].get('author', '')} - {all_data[d].get('title', '')}"
+        for d in past_dates[-45:]
+    ]
 
     client = genai.Client(api_key=api_key)
 
@@ -70,7 +73,7 @@ def main():
    - 전체 분량은 반드시 **공백 포함 150~220자 내외**, 문장 수는 **2~3문장**으로 맞출 것.
 3. 주제 적합성:
    - 반드시 오늘의 주제인 [{topic_name}]에 깊이 맞닿아 있는 구절을 고를 것.
-   - 너무 차갑거나 교훈적인 훈계조보다는, 이성적이면서도 다정하고 인간적인 온기가 느껴지는 구절을 우선 선별할 것.
+   - 감상적이거나 낭만적인 미사여구 위주의 글은 배제하고, 자기만의 시선과 주체적 통찰이 담긴 단단한 구절을 고를 것.
 4. 중복 회피:
    - 아래 최근 45일간 이미 사용된 작품·구절과 겹치지 않는 새로운 저자 또는 새로운 구절을 선택할 것:
    {json.dumps(recent_entries, ensure_ascii=False)}
